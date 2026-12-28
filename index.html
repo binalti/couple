@@ -58,6 +58,7 @@
     box-shadow:0 24px 60px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.12);
     transform:rotateX(4deg);transform-origin:center bottom;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s}
   .card.flip{transform:rotateX(0) scale(.98);opacity:0}
+  .card.guess{border-color:rgba(255,143,171,.5);box-shadow:0 0 0 2px rgba(255,143,171,.22), 0 24px 60px rgba(0,0,0,.42)}
   .qlabel{font-size:12px;letter-spacing:.6px;color:#ffb3c9;font-weight:700;margin-bottom:10px;text-align:center}
   .qtext{font-size:clamp(19px,5.6vw,23px);font-weight:800;line-height:1.55;text-align:center}
   .opts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
@@ -188,6 +189,7 @@ const QS = [
 
 const LIVE = {
   on:false, role:'host', myName:'', otherName:'', code:'',
+  order:null,
   round:0, me:0, them:0, hist:[], phase:'idle',
   mySelf:null, myGuess:null, got:null, resolved:false, over:false
 };
@@ -337,7 +339,8 @@ function onNet(m){
       LIVE.otherName = cleanName(m.n, 'هي');
       if (LIVE.role === 'host'){
         stopLobbyAnnounce();
-        netSend({ t:'start', n1: LIVE.myName, n2: LIVE.otherName });
+        if (!LIVE.order || LIVE.round === 0 || LIVE.over) LIVE.order = makeOrder();
+        netSend({ t:'start', n1: LIVE.myName, n2: LIVE.otherName, ord: LIVE.order });
         if (LIVE.round === 0 && !LIVE.over) beginGame();
         else netSend({ t:'round', r: LIVE.round, a: LIVE.scoreA, b: LIVE.scoreB, n1: LIVE.myName, n2: LIVE.otherName });
       }
@@ -348,6 +351,7 @@ function onNet(m){
     case 'start':
       LIVE.otherName = cleanName(m.n1, 'هو');
       clearInterval(NET.hello);
+      if (Array.isArray(m.ord) && m.ord.length) LIVE.order = m.ord;
       if (LIVE.over || LIVE.round === 0) beginGame();
       break;
     case 'ans':
@@ -363,9 +367,27 @@ function onNet(m){
       if (m.r >= ROUNDS) endGame(); else startRound(m.r);
       break;
     case 'rematch':
-      if (LIVE.role === 'host'){ netSend({ t:'start', n1: LIVE.myName, n2: LIVE.otherName }); beginGame(); }
+      if (LIVE.role === 'host'){
+        LIVE.order = makeOrder();
+        netSend({ t:'start', n1: LIVE.myName, n2: LIVE.otherName, ord: LIVE.order });
+        beginGame();
+      }
       break;
   }
+}
+
+function makeOrder(){
+  const idx = QS.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = idx[i]; idx[i] = idx[j]; idx[j] = t;
+  }
+  return idx.slice(0, ROUNDS);
+}
+function qAt(r){
+  const n = QS.length;
+  const i = (LIVE.order && LIVE.order[r] != null) ? LIVE.order[r] : r;
+  return QS[i % n];
 }
 
 function beginGame(){
@@ -373,6 +395,7 @@ function beginGame(){
   clearInterval(NET.hello);
   LIVE.round = 0; LIVE.me = 0; LIVE.them = 0; LIVE.scoreA = 0; LIVE.scoreB = 0;
   LIVE.hist = []; LIVE.over = false; LIVE.resolved = false;
+  if (!LIVE.order) LIVE.order = makeOrder();
   hideAll();
   $('topbar').style.visibility = 'visible';
   $('lblMe').textContent = LIVE.myName || 'أنت';
@@ -404,10 +427,10 @@ function startRound(r){
   show('gameScreen');
   $('revBox').classList.add('hide');
   $('revBox').innerHTML = '';
-  $('card').classList.remove('flip', 'hide');
+  $('card').classList.remove('flip', 'hide', 'guess');
   $('card').style.opacity = '';
   $('qlabel').textContent = `سؤال ${ar(r+1)} من ${ar(ROUNDS)}`;
-  const item = QS[r % QS.length];
+  const item = qAt(r);
   $('qtext').textContent = item.q;
   renderOpts(item.o, null, (i) => {
     LIVE.mySelf = i; sfx.tap();
@@ -432,6 +455,7 @@ function askGuess(item){
   $('card').classList.add('flip');
   setTimeout(() => {
     $('card').classList.remove('flip');
+    $('card').classList.add('guess');
     $('hintline').textContent = `خمّن: ${LIVE.otherName || 'هي'} هتجاوب إيه؟`;
     $('qlabel').textContent = `تخمين ${ar(LIVE.round+1)} من ${ar(ROUNDS)}`;
     renderOpts(item.o, null, (i) => {
@@ -469,12 +493,13 @@ function applyReveal(m){
   LIVE.me = iAmHost ? m.a_score : m.b_score;
   LIVE.them = iAmHost ? m.b_score : m.a_score;
   LIVE.hist[m.r] = m.aHit || m.bHit;
-  const item = QS[m.r % QS.length];
+  const item = qAt(m.r);
   const mine = iAmHost ? m.a : m.b;
   const theirs = iAmHost ? m.b : m.a;
   const iHit = iAmHost ? m.aHit : m.bHit;
   const theyHit = iAmHost ? m.bHit : m.aHit;
 
+  $('card').classList.remove('guess');
   $('card').classList.add('flip');
   setTimeout(() => {
     $('card').classList.add('hide');
@@ -544,7 +569,11 @@ $('copyInvite').onclick = async () => {
   catch(e){ b.focus(); b.select(); $('copyInvite').textContent = 'اختار وانسخ'; }
 };
 $('rematchBtn').onclick = () => {
-  if (LIVE.role === 'host'){ netSend({ t:'start', n1: LIVE.myName, n2: LIVE.otherName }); beginGame(); }
+  if (LIVE.role === 'host'){
+    LIVE.order = makeOrder();
+    netSend({ t:'start', n1: LIVE.myName, n2: LIVE.otherName, ord: LIVE.order });
+    beginGame();
+  }
   else netSend({ t:'rematch' });
 };
 $('shareBtn').onclick = () => {
