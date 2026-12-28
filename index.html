@@ -348,7 +348,7 @@ function onNet(m){
     case 'start':
       LIVE.otherName = cleanName(m.n1, 'هو');
       clearInterval(NET.hello);
-      if (LIVE.round === 0 && !LIVE.over) beginGame();
+      if (LIVE.over || LIVE.round === 0) beginGame();
       break;
     case 'ans':
       if (LIVE.role === 'host'){ LIVE.got = { self: m.self, guess: m.guess }; maybeReveal(); }
@@ -544,8 +544,8 @@ $('copyInvite').onclick = async () => {
   catch(e){ b.focus(); b.select(); $('copyInvite').textContent = 'اختار وانسخ'; }
 };
 $('rematchBtn').onclick = () => {
-  netSend({ t:'rematch' });
-  if (LIVE.role === 'host'){ beginGame(); }
+  if (LIVE.role === 'host'){ netSend({ t:'start', n1: LIVE.myName, n2: LIVE.otherName }); beginGame(); }
+  else netSend({ t:'rematch' });
 };
 $('shareBtn').onclick = () => {
   const url = location.origin + location.pathname;
