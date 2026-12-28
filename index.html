@@ -404,7 +404,8 @@ function startRound(r){
   show('gameScreen');
   $('revBox').classList.add('hide');
   $('revBox').innerHTML = '';
-  $('card').classList.remove('flip');
+  $('card').classList.remove('flip', 'hide');
+  $('card').style.opacity = '';
   $('qlabel').textContent = `سؤال ${ar(r+1)} من ${ar(ROUNDS)}`;
   const item = QS[r % QS.length];
   $('qtext').textContent = item.q;
