@@ -195,6 +195,22 @@ window.__LIVE = LIVE;
 const NET = { client:null, topic:'', hb:null, lastHeard:0, hello:null, tries:0 };
 const URLS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 
+/* ---------- remembered name + room (survives reload) ---------- */
+const SNAME = 'kosta_couple_name', SROOM = 'kosta_couple_room';
+function saveName(n){ try { localStorage.setItem(SNAME, n); } catch(e){} }
+function lastName(){ try { return localStorage.getItem(SNAME) || ''; } catch(e){ return ''; } }
+function saveRoom(o){ try { localStorage.setItem(SROOM, JSON.stringify(o)); } catch(e){} }
+function loadRoom(){ try { return JSON.parse(localStorage.getItem(SROOM) || 'null'); } catch(e){ return null; } }
+let lobbyAnn = null;
+function stopLobbyAnnounce(){ clearInterval(lobbyAnn); lobbyAnn = null; }
+function startLobbyAnnounce(){
+  clearInterval(lobbyAnn);
+  lobbyAnn = setInterval(() => {
+    if (!LIVE.on || LIVE.role !== 'host' || LIVE.round > 0 || LIVE.over){ stopLobbyAnnounce(); return; }
+    netSend({ t:'open', n: LIVE.myName });
+  }, 2500);
+}
+
 let muted = false, actx = null;
 function audio(){
   if (actx) return actx;
@@ -278,30 +294,40 @@ function netSend(o){
 window.__dropNet = () => { try { NET.client.stream.destroy(); return 'dropped'; } catch(e){ return 'err'; } };
 
 /* ---------- flow ---------- */
+function inviteUrl(code, name){ return location.origin + location.pathname + '?m=' + code + '&n=' + encodeURIComponent(name); }
 function hostMatch(){
-  const name = cleanName($('myName').value, 'أنا');
+  const name = cleanName($('myName').value || lastName(), 'أنا');
+  saveName(name);
   LIVE.on = true; LIVE.role = 'host'; LIVE.myName = name; LIVE.over = false;
   LIVE.code = makeCode(); NET.topic = topicFor(LIVE.code);
-  const url = location.origin + location.pathname + '?m=' + LIVE.code + '&n=' + encodeURIComponent(name);
-  $('inviteBox').value = url;
+  saveRoom({ code: LIVE.code, role:'host', name: name });
+  $('inviteBox').value = inviteUrl(LIVE.code, name);
   $('lobbyTitle').textContent = 'ابعت الدعوة لـ حبيبتك ❤️';
   $('lobbyWait').textContent = 'بنجهز الماتش…';
   show('lobbyScreen');
-  mqConnect(() => { $('lobbyWait').textContent = 'مستنيينها تدخل…'; netSend({ t:'open', n:name }); });
+  mqConnect(() => { $('lobbyWait').textContent = 'مستنيينها تدخل…'; netSend({ t:'open', n:name }); startLobbyAnnounce(); });
 }
 function joinMatch(code, name){
   LIVE.on = true; LIVE.role = 'guest'; LIVE.myName = name; LIVE.over = false;
   LIVE.code = code; NET.topic = topicFor(code);
-  let n = 0;
+  saveName(name); saveRoom({ code: code, role:'guest', name: name });
   mqConnect(() => {
     netSend({ t:'hello', n:name });
     clearInterval(NET.hello);
     NET.hello = setInterval(() => {
-      if (LIVE.round > 0 || LIVE.over) { clearInterval(NET.hello); return; }
-      if (n++ > 12){ clearInterval(NET.hello); $('lobbyWait').textContent = 'مش لاقيين الماتش… اتأكد من اللينك'; return; }
+      if (LIVE.round > 0 || LIVE.over){ clearInterval(NET.hello); return; }
       netSend({ t:'hello', n:name });
-    }, 2000);
+    }, 1500);
+    setTimeout(() => {
+      if (LIVE.round === 0 && !LIVE.over) $('lobbyWait').textContent = 'بنحاول نوصل… سيب الصفحة مفتوحة لحظة ❤️';
+    }, 7000);
   });
+}
+function enterAsGuest(code, name){
+  joinMatch(code, name);
+  show('lobbyScreen');
+  $('lobbyTitle').textContent = 'بندخل الماتش…';
+  $('lobbyWait').textContent = 'بندخل الماتش…';
 }
 function onNet(m){
   if (!m || !m.t) return;
@@ -310,10 +336,14 @@ function onNet(m){
     case 'hello':
       LIVE.otherName = cleanName(m.n, 'هي');
       if (LIVE.role === 'host'){
+        stopLobbyAnnounce();
         netSend({ t:'start', n1: LIVE.myName, n2: LIVE.otherName });
         if (LIVE.round === 0 && !LIVE.over) beginGame();
         else netSend({ t:'round', r: LIVE.round, a: LIVE.scoreA, b: LIVE.scoreB, n1: LIVE.myName, n2: LIVE.otherName });
       }
+      break;
+    case 'open':
+      if (LIVE.role === 'guest' && LIVE.round === 0 && !LIVE.over){ netSend({ t:'hello', n: LIVE.myName }); }
       break;
     case 'start':
       LIVE.otherName = cleanName(m.n1, 'هو');
@@ -339,6 +369,8 @@ function onNet(m){
 }
 
 function beginGame(){
+  stopLobbyAnnounce();
+  clearInterval(NET.hello);
   LIVE.round = 0; LIVE.me = 0; LIVE.them = 0; LIVE.scoreA = 0; LIVE.scoreB = 0;
   LIVE.hist = []; LIVE.over = false; LIVE.resolved = false;
   hideAll();
@@ -499,13 +531,7 @@ function endGame(){
 
 /* ---------- buttons ---------- */
 $('createBtn').onclick = hostMatch;
-$('joinBtn').onclick = () => {
-  const name = cleanName($('joinName').value, 'أنا');
-  joinMatch(LIVE.code, name);
-  show('lobbyScreen');
-  $('lobbyTitle').textContent = 'بندخل الماتش…';
-  $('lobbyWait').textContent = 'بندخل الماتش…';
-};
+$('joinBtn').onclick = () => { enterAsGuest(LIVE.code, cleanName($('joinName').value, 'أنا')); };
 $('waInvite').onclick = () => {
   const url = $('inviteBox').value || location.href;
   const text = `${LIVE.myName || 'أنا'} عزمك على لعبة الاتنين ❤️ افتحي اللينك وهنلعب سوا دلوقتي:`;
@@ -529,12 +555,29 @@ $('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted 
 /* ---------- boot ---------- */
 const qs = new URLSearchParams(location.search);
 const code = qs.get('m');
+const stored = loadRoom();
+const remembered = lastName();
 if (code){
   LIVE.code = code; NET.topic = topicFor(code);
   const hn = cleanName(qs.get('n') || '', '');
   $('joinTitle').textContent = hn ? `${hn} عزمك على لعبة الاتنين ❤️` : 'في حد عزمك على لعبة الاتنين ❤️';
-  show('joinScreen');
+  $('joinName').value = remembered;
+  if (remembered){
+    enterAsGuest(code, remembered);
+  } else {
+    show('joinScreen');
+    setTimeout(() => { try { $('joinName').focus(); } catch(e){} }, 400);
+  }
+} else if (stored && stored.role === 'host' && stored.code){
+  LIVE.code = stored.code; NET.topic = topicFor(stored.code);
+  LIVE.myName = stored.name || 'أنا'; LIVE.on = true; LIVE.role = 'host'; LIVE.over = false;
+  $('inviteBox').value = inviteUrl(stored.code, LIVE.myName);
+  $('lobbyTitle').textContent = 'ابعت الدعوة لـ حبيبتك ❤️';
+  $('lobbyWait').textContent = 'مستنيينها تدخل…';
+  show('lobbyScreen');
+  mqConnect(() => { netSend({ t:'open', n: LIVE.myName }); startLobbyAnnounce(); });
 } else {
+  $('myName').value = remembered;
   show('startScreen');
 }
 $('loader').style.display = 'none';
