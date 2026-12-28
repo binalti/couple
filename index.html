@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#150a1e">
+<title>إيه اللي في دماغك؟</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#12071a;color:#fff;
+    font-family:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Naskh Arabic",Arial,sans-serif;
+    -webkit-user-select:none;user-select:none}
+  body{background:
+     radial-gradient(120% 80% at 80% -10%, #4a1b46 0%, rgba(74,27,70,0) 60%),
+     radial-gradient(100% 70% at 10% 110%, #3b1233 0%, rgba(59,18,51,0) 55%),
+     linear-gradient(180deg,#150a1e 0%,#1b0b23 55%,#0f0716 100%)}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
+  .orb{position:absolute;border-radius:50%;filter:blur(42px);opacity:.5;pointer-events:none}
+  .o1{width:280px;height:280px;background:#ff5d8f;top:-90px;right:-70px;animation:float1 14s ease-in-out infinite}
+  .o2{width:240px;height:240px;background:#8b5cf6;bottom:-80px;left:-60px;animation:float2 17s ease-in-out infinite}
+  .o3{width:180px;height:180px;background:#ffb703;top:42%;left:62%;opacity:.22;animation:float1 21s ease-in-out infinite}
+  @keyframes float1{0%,100%{transform:translate(0,0)}50%{transform:translate(-16px,22px)}}
+  @keyframes float2{0%,100%{transform:translate(0,0)}50%{transform:translate(18px,-18px)}}
+  .stage{position:relative;flex:1;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 16px);z-index:2}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+  .chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;
+        padding:8px 14px;font-size:14px;display:flex;gap:8px;align-items:center;backdrop-filter:blur(8px)}
+  .chip b{font-size:17px;color:#ffd6e4}
+  .mute{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;
+        width:40px;height:40px;font-size:16px;color:#fff;font-family:inherit}
+  .dots{display:flex;gap:5px;justify-content:center;margin:10px 0 4px}
+  .dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18);transition:.3s}
+  .dot.g{background:#ff8fab;box-shadow:0 0 10px #ff8fab}
+  .dot.m{background:#7c5cff}
+
+  .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+  h1{font-size:clamp(26px,8vw,38px);font-weight:900;line-height:1.25;
+     background:linear-gradient(180deg,#fff,#ffc2d6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  p.sub{font-size:16px;line-height:1.7;color:#e3cfe0;max-width:330px}
+  .nameinput{width:min(300px,82vw);padding:15px 16px;border-radius:16px;font-size:17px;font-family:inherit;
+    text-align:center;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff}
+  .nameinput:focus{outline:none;border-color:#ff8fab;box-shadow:0 0 0 3px rgba(255,143,171,.15)}
+  .btn{width:min(320px,84vw);border:0;border-radius:18px;padding:16px 22px;font-size:18px;font-weight:800;font-family:inherit;
+    color:#2a0b17;background:linear-gradient(180deg,#ffb3c9,#ff7aa2);box-shadow:0 14px 34px rgba(255,93,143,.28);cursor:pointer}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn.ghost{background:rgba(255,255,255,.08);color:#f4e7f2;border:1px solid rgba(255,255,255,.18);box-shadow:none;font-size:16px;padding:14px}
+  .btn.wa{background:linear-gradient(180deg,#4be08c,#1faa59);color:#04240f;box-shadow:0 14px 30px rgba(31,170,89,.25)}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .copybox{width:min(330px,86vw);font-size:11px;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.16);
+    background:rgba(0,0,0,.35);color:#e8d5e6;direction:ltr;text-align:left}
+  .hide{display:none!important}
+
+  /* game */
+  .qwrap{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;perspective:900px}
+  .card{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04));
+    border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:22px 18px;
+    box-shadow:0 24px 60px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.12);
+    transform:rotateX(4deg);transform-origin:center bottom;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .35s}
+  .card.flip{transform:rotateX(0) scale(.98);opacity:0}
+  .qlabel{font-size:12px;letter-spacing:.6px;color:#ffb3c9;font-weight:700;margin-bottom:10px;text-align:center}
+  .qtext{font-size:clamp(19px,5.6vw,23px);font-weight:800;line-height:1.55;text-align:center}
+  .opts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .opt{width:100%;text-align:right;padding:15px 16px;border-radius:16px;font-size:16px;font-weight:600;font-family:inherit;
+    color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);cursor:pointer;transition:.18s;
+    display:flex;align-items:center;gap:10px}
+  .opt:active{transform:scale(.985)}
+  .opt .n{width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:rgba(255,255,255,.12);
+    display:flex;align-items:center;justify-content:center;font-size:12px;color:#ffd6e4}
+  .opt.sel{background:linear-gradient(180deg,rgba(255,143,171,.32),rgba(255,122,162,.18));border-color:#ff8fab;
+    box-shadow:0 0 0 2px rgba(255,143,171,.25), 0 10px 26px rgba(255,93,143,.18)}
+  .hintline{text-align:center;font-size:14px;color:#d9c3d6;margin-top:6px;min-height:20px}
+
+  /* reveal */
+  .rev{display:flex;flex-direction:column;gap:12px}
+  .revcard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:14px 16px;
+    animation:pop .45s cubic-bezier(.2,.9,.3,1.2) both}
+  @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+  .revhead{font-size:13px;color:#ffb3c9;font-weight:700;margin-bottom:6px}
+  .revans{font-size:17px;font-weight:800;line-height:1.45}
+  .revguess{font-size:13px;color:#c9b3c7;margin-top:6px}
+  .badge{display:inline-block;margin-top:8px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:800}
+  .badge.ok{background:rgba(75,224,140,.18);color:#7bf0ab;border:1px solid rgba(75,224,140,.35)}
+  .badge.no{background:rgba(255,255,255,.08);color:#d9c3d6;border:1px solid rgba(255,255,255,.16)}
+  .big{font-size:clamp(30px,9vw,44px);font-weight:900;color:#fff;line-height:1.2}
+  .pct{font-size:clamp(48px,15vw,72px);font-weight:900;background:linear-gradient(180deg,#fff,#ff9ebb);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .waiting{display:flex;align-items:center;justify-content:center;gap:10px;color:#e6d3e4;font-size:15px}
+  .pulse{width:10px;height:10px;border-radius:50%;background:#ff8fab;animation:pl 1.1s ease-in-out infinite}
+  @keyframes pl{0%,100%{transform:scale(.8);opacity:.5}50%{transform:scale(1.3);opacity:1}}
+  .banner{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;
+    background:#b45309;color:#fff;font-size:14px;font-weight:700;text-align:center;z-index:30;display:none}
+  .banner.on{display:block}
+  #loader{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;
+    background:#12071a;z-index:50;color:#ffc2d6;font-size:15px}
+  .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,143,171,.25);border-top-color:#ff8fab;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <div class="banner" id="netBanner">الاتصال اتقطع… بنحاول نرجع تاني</div>
+  <div class="stage">
+    <div class="topbar" id="topbar" style="visibility:hidden">
+      <div class="chip"><span id="lblMe">أنت</span><b id="scoreMe">٠</b></div>
+      <button class="mute" id="muteBtn">🔊</button>
+      <div class="chip"><b id="scoreThem">٠</b><span id="lblThem">هي</span></div>
+    </div>
+    <div class="dots" id="dots"></div>
+
+    <div class="center" id="startScreen">
+      <div class="chip" style="font-size:13px">لعبة الاتنين ❤️</div>
+      <h1>إيه اللي في دماغك؟</h1>
+      <p class="sub">١٠ أسئلة. كل واحد بيجاوب عن نفسه، وكمان بيخمّن هتجاوب إيه. اللي يعرف التاني أكتر يكسب.</p>
+      <input class="nameinput" id="myName" maxlength="14" placeholder="اسمك">
+      <button class="btn" id="createBtn">اعمل ماتش وابعت الدعوة</button>
+      <p class="sub" style="font-size:13px;opacity:.7">من غير تحميل ولا حساب — لينك واحد وخلاص.</p>
+    </div>
+
+    <div class="center hide" id="lobbyScreen">
+      <div class="chip" style="font-size:13px">الدعوة جاهزة</div>
+      <h1 id="lobbyTitle">ابعت الدعوة</h1>
+      <p class="sub">أول ما تفتح اللينك هتدخل الماتش على طول.</p>
+      <button class="btn wa" id="waInvite">ابعت الدعوة على واتساب</button>
+      <button class="btn ghost" id="copyInvite">انسخ لينك الدعوة</button>
+      <input class="copybox hide" id="inviteBox" readonly>
+      <div class="waiting"><span class="pulse"></span><span id="lobbyWait">بنجهز الماتش…</span></div>
+    </div>
+
+    <div class="center hide" id="joinScreen">
+      <div class="chip" style="font-size:13px">دعوة ماتش</div>
+      <h1 id="joinTitle">في حد عزمك ❤️</h1>
+      <p class="sub">اكتب اسمك وادخل الماتش.</p>
+      <input class="nameinput" id="joinName" maxlength="14" placeholder="اسمك">
+      <button class="btn" id="joinBtn">ادخل الماتش</button>
+    </div>
+
+    <div class="qwrap hide" id="gameScreen">
+      <div class="card" id="card">
+        <div class="qlabel" id="qlabel">سؤال ١ من ١٠</div>
+        <div class="qtext" id="qtext">…</div>
+        <div class="opts" id="opts"></div>
+      </div>
+      <div class="hintline" id="hintline"></div>
+      <div class="rev hide" id="revBox"></div>
+    </div>
+
+    <div class="center hide" id="endScreen">
+      <div class="chip" style="font-size:13px">النتيجة</div>
+      <div class="pct" id="pct">٪</div>
+      <h1 id="endTitle">…</h1>
+      <p class="sub" id="endNote"></p>
+      <div class="row">
+        <button class="btn" id="rematchBtn" style="width:auto;padding:15px 26px">جولة تانية</button>
+        <button class="btn ghost" id="shareBtn" style="width:auto;padding:15px 26px">ابعت اللعبة</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="loader"><div class="spin"></div><div>بنجهز الحاجة الحلوة…</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+window.__errs = [];
+window.addEventListener('error', e => { try { window.__errs.push('err:' + (e.message||'')); } catch(_){} });
+window.addEventListener('unhandledrejection', e => { try { window.__errs.push('rej:' + (e.reason && e.reason.message || e.reason)); } catch(_){} });
+
+const $ = id => document.getElementById(id);
+const AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+const ar = n => String(n).split('').map(d => AR[+d] ?? d).join('');
+const ROUNDS = 10;
+
+const QS = [
+  { q:'لو عندك يوم فاضي من غير أي التزام، هتعمله إيه؟', o:['أنام لحد الضهر','أخرج ألف في البلد','أتفرج على مسلسل','أعمل أكل حلو'] },
+  { q:'لما تكون زهقان أو مخنوق، أول حاجة بتعملها؟', o:['أسكت ومحدش يكلمني','أتكلم مع حد قريب','آكل حاجة حلوة','أنام وأصحى أحسن'] },
+  { q:'إيه أكتر حاجة بتخليك تضحك من قلبك؟', o:['مواقف محرجة','فيديوهات ونكت','حد بيضحك جنبي','تهزيق في حد بيهزّر'] },
+  { q:'لو سافرنا بكرة الصبح، تحب تروح فين؟', o:['البحر','الجبل','مدينة كبيرة وزحمة','مكان هادي في الصحرا'] },
+  { q:'إيه اللي بتحبه أكتر في يوم الإجازة؟', o:['مفيش منبه','فطار متأخر','خروجة من الصبح','مفيش أي خطة خالص'] },
+  { q:'لما تزعل من حد بتحبه، بتعمل إيه؟', o:['أستنى هو اللي يجي','أروح أصالح بنفسي','أهزّر وأضحك لحد ما الدنيا تحلى','أكتب رسالة طويلة'] },
+  { q:'إيه أحلى هدية في نظرك؟', o:['مفاجأة مش متوقعة','حاجة محتاجها فعلًا','ورد أو حاجة حلوة','يوم كامل مع بعض'] },
+  { q:'إيه أكتر حاجة بتخليك تحس إنك مرتاح؟', o:['حضن','رسالة حلوة من حد','أكل من إيد حد بيحبك','تمشية بالليل لوحدك'] },
+  { q:'لو هنتخانق، مين اللي بيسيب الخناق الأول؟', o:['أنا على طول','هو/هي على طول','بننسى الخناق بالضحك','محدش بيسيبها، بنكمل أيام'] },
+  { q:'أكتر حاجة بتلاحظها في أي حد أول مرة؟', o:['الضحكة','العيون','طريقة الكلام','اللبس والشكل'] },
+  { q:'في التليفون، أول حاجة بتفتحها الصبح؟', o:['واتساب','انستجرام أو تيك توك','يوتيوب','مكالمات ورسايل بس'] },
+  { q:'إيه الحاجة اللي بتخليك تقول «أنا محظوظ»؟', o:['الناس اللي حواليا','اللي بحبه','اللي وصلتله','صحتي وراحتي'] }
+];
+
+const LIVE = {
+  on:false, role:'host', myName:'', otherName:'', code:'',
+  round:0, me:0, them:0, hist:[], phase:'idle',
+  mySelf:null, myGuess:null, got:null, resolved:false, over:false
+};
+window.__LIVE = LIVE;
+const NET = { client:null, topic:'', hb:null, lastHeard:0, hello:null, tries:0 };
+const URLS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+
+let muted = false, actx = null;
+function audio(){
+  if (actx) return actx;
+  try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+  return actx;
+}
+function tone(freq, dur, vol, type){
+  if (muted) return; const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.12, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + dur);
+  o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + dur);
+}
+const sfx = {
+  tap(){ tone(520, .07, .07, 'triangle'); },
+  ok(){ tone(660, .12, .12); setTimeout(()=>tone(880, .16, .12), 90); setTimeout(()=>tone(1180, .2, .1), 190); },
+  meh(){ tone(330, .16, .09, 'sine'); },
+  end(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.28,.11), i*130)); }
+};
+
+function setBanner(on){ $('netBanner').classList.toggle('on', !!on); }
+function cleanName(v, fb){ const t = (v||'').trim().replace(/[<>&]/g,'').slice(0,14); return t || fb; }
+function makeCode(){ return Math.random().toString(36).slice(2,9); }
+function topicFor(c){ return 'kosta-couple/' + c; }
+
+/* ---------- transport ---------- */
+function mqConnect(onReady){
+  let idx = 0;
+  const tryUrl = () => {
+    const url = URLS[idx % URLS.length];
+    try {
+      NET.client = mqtt.connect(url, { clientId:'cp' + Math.random().toString(16).slice(2,10),
+        clean:true, reconnectPeriod:2500, connectTimeout:8000, keepalive:25 });
+    } catch(e){ window.__errs.push('mq:' + e.message); return; }
+    NET.client.on('connect', () => {
+      if (!NET.client._sub){ NET.client.subscribe(NET.topic, { qos:0 }); NET.client._sub = true; }
+      setBanner(false);
+      if (onReady) onReady();
+      startHeartbeat();
+    });
+    NET.client.on('message', (t, payload) => {
+      let m = null;
+      try { m = JSON.parse(payload.toString()); } catch(e){ return; }
+      NET.lastHeard = Date.now();
+      if (m.t === 'hb') return;
+      if (m.mid){
+        window.__seen = window.__seen || new Set();
+        if (window.__seen.has(m.mid)) return;
+        window.__seen.add(m.mid);
+        if (window.__seen.size > 400) window.__seen.clear();
+      }
+      onNet(m);
+    });
+    NET.client.on('close', () => setBanner(true));
+    NET.client.on('offline', () => setBanner(true));
+    NET.client.on('reconnect', () => setBanner(true));
+    NET.client.on('error', e => {
+      window.__errs.push('mqtt:' + (e && e.message));
+      idx++;
+      try { NET.client.end(true); } catch(_){}
+      if (idx < URLS.length * 2) setTimeout(tryUrl, 1200);
+    });
+  };
+  tryUrl();
+}
+function startHeartbeat(){
+  clearInterval(NET.hb);
+  NET.hb = setInterval(() => {
+    if (!NET.client || !NET.client.connected) return;
+    netSend({ t:'hb' });
+    setBanner(!LIVE.over && LIVE.round > 0 && Date.now() - NET.lastHeard > 9000);
+  }, 2500);
+}
+function netSend(o){
+  if (!NET.client || !NET.client.connected) return;
+  o.from = LIVE.role;
+  o.mid = Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+  NET.client.publish(NET.topic, JSON.stringify(o));
+}
+window.__dropNet = () => { try { NET.client.stream.destroy(); return 'dropped'; } catch(e){ return 'err'; } };
+
+/* ---------- flow ---------- */
+function hostMatch(){
+  const name = cleanName($('myName').value, 'أنا');
+  LIVE.on = true; LIVE.role = 'host'; LIVE.myName = name; LIVE.over = false;
+  LIVE.code = makeCode(); NET.topic = topicFor(LIVE.code);
+  const url = location.origin + location.pathname + '?m=' + LIVE.code + '&n=' + encodeURIComponent(name);
+  $('inviteBox').value = url;
+  $('lobbyTitle').textContent = 'ابعت الدعوة لـ حبيبتك ❤️';
+  $('lobbyWait').textContent = 'بنجهز الماتش…';
+  show('lobbyScreen');
+  mqConnect(() => { $('lobbyWait').textContent = 'مستنيينها تدخل…'; netSend({ t:'open', n:name }); });
+}
+function joinMatch(code, name){
+  LIVE.on = true; LIVE.role = 'guest'; LIVE.myName = name; LIVE.over = false;
+  LIVE.code = code; NET.topic = topicFor(code);
+  let n = 0;
+  mqConnect(() => {
+    netSend({ t:'hello', n:name });
+    clearInterval(NET.hello);
+    NET.hello = setInterval(() => {
+      if (LIVE.round > 0 || LIVE.over) { clearInterval(NET.hello); return; }
+      if (n++ > 12){ clearInterval(NET.hello); $('lobbyWait').textContent = 'مش لاقيين الماتش… اتأكد من اللينك'; return; }
+      netSend({ t:'hello', n:name });
+    }, 2000);
+  });
+}
+function onNet(m){
+  if (!m || !m.t) return;
+  if (m.from && m.from === LIVE.role) return;
+  switch (m.t){
+    case 'hello':
+      LIVE.otherName = cleanName(m.n, 'هي');
+      if (LIVE.role === 'host'){
+        netSend({ t:'start', n1: LIVE.myName, n2: LIVE.otherName });
+        if (LIVE.round === 0 && !LIVE.over) beginGame();
+        else netSend({ t:'round', r: LIVE.round, a: LIVE.scoreA, b: LIVE.scoreB, n1: LIVE.myName, n2: LIVE.otherName });
+      }
+      break;
+    case 'start':
+      LIVE.otherName = cleanName(m.n1, 'هو');
+      clearInterval(NET.hello);
+      if (LIVE.round === 0 && !LIVE.over) beginGame();
+      break;
+    case 'ans':
+      if (LIVE.role === 'host'){ LIVE.got = { self: m.self, guess: m.guess }; maybeReveal(); }
+      break;
+    case 'reveal':
+      applyReveal(m);
+      break;
+    case 'round':
+      LIVE.me = LIVE.role === 'host' ? m.a : m.b;
+      LIVE.them = LIVE.role === 'host' ? m.b : m.a;
+      renderScores();
+      if (m.r >= ROUNDS) endGame(); else startRound(m.r);
+      break;
+    case 'rematch':
+      if (LIVE.role === 'host'){ netSend({ t:'start', n1: LIVE.myName, n2: LIVE.otherName }); beginGame(); }
+      break;
+  }
+}
+
+function beginGame(){
+  LIVE.round = 0; LIVE.me = 0; LIVE.them = 0; LIVE.scoreA = 0; LIVE.scoreB = 0;
+  LIVE.hist = []; LIVE.over = false; LIVE.resolved = false;
+  hideAll();
+  $('topbar').style.visibility = 'visible';
+  $('lblMe').textContent = LIVE.myName || 'أنت';
+  $('lblThem').textContent = LIVE.otherName || 'هي';
+  renderScores();
+  startRound(0);
+}
+function show(id){ for (const s of ['startScreen','lobbyScreen','joinScreen','gameScreen','endScreen'])
+  $(s).classList.toggle('hide', s !== id); }
+function hideAll(){ for (const s of ['startScreen','lobbyScreen','joinScreen','gameScreen','endScreen']) $(s).classList.add('hide'); }
+
+function renderScores(){
+  $('scoreMe').textContent = ar(LIVE.me);
+  $('scoreThem').textContent = ar(LIVE.them);
+  const d = $('dots'); d.innerHTML = '';
+  for (let i=0;i<ROUNDS;i++){
+    const el = document.createElement('div');
+    let cls = 'dot';
+    if (i < LIVE.round) cls += LIVE.hist[i] ? ' g' : ' m';
+    el.className = cls;
+    d.appendChild(el);
+  }
+}
+
+function startRound(r){
+  if (r >= ROUNDS) return endGame();
+  LIVE.round = r; LIVE.phase = 'self'; LIVE.resolved = false;
+  LIVE.mySelf = null; LIVE.myGuess = null; LIVE.got = null;
+  show('gameScreen');
+  $('revBox').classList.add('hide');
+  $('revBox').innerHTML = '';
+  $('card').classList.remove('flip');
+  $('qlabel').textContent = `سؤال ${ar(r+1)} من ${ar(ROUNDS)}`;
+  const item = QS[r % QS.length];
+  $('qtext').textContent = item.q;
+  renderOpts(item.o, null, (i) => {
+    LIVE.mySelf = i; sfx.tap();
+    setTimeout(() => askGuess(item), 260);
+  });
+  $('hintline').textContent = 'إجابتك عن نفسك';
+  renderScores();
+}
+
+function renderOpts(opts, selected, onPick){
+  const box = $('opts'); box.innerHTML = '';
+  opts.forEach((txt, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt' + (selected === i ? ' sel' : '');
+    b.innerHTML = `<span class="n">${ar(i+1)}</span><span>${txt}</span>`;
+    b.onclick = () => onPick(i);
+    box.appendChild(b);
+  });
+}
+
+function askGuess(item){
+  $('card').classList.add('flip');
+  setTimeout(() => {
+    $('card').classList.remove('flip');
+    $('hintline').textContent = `خمّن: ${LIVE.otherName || 'هي'} هتجاوب إيه؟`;
+    $('qlabel').textContent = `تخمين ${ar(LIVE.round+1)} من ${ar(ROUNDS)}`;
+    renderOpts(item.o, null, (i) => {
+      LIVE.myGuess = i; sfx.tap();
+      netSend({ t:'ans', r: LIVE.round, self: LIVE.mySelf, guess: LIVE.myGuess });
+      LIVE.phase = 'wait';
+      $('opts').querySelectorAll('.opt').forEach((b, idx) => {
+        b.classList.toggle('sel', idx === i);
+        b.onclick = null;
+      });
+      $('hintline').innerHTML = `<span class="pulse" style="display:inline-block;vertical-align:middle;margin-left:6px"></span> مستنيين ${LIVE.otherName || 'هي'} تجاوب…`;
+      if (LIVE.role === 'host') maybeReveal();
+    });
+  }, 320);
+}
+
+function maybeReveal(){
+  if (LIVE.role !== 'host' || LIVE.resolved) return;
+  if (LIVE.mySelf === null || LIVE.myGuess === null || !LIVE.got) return;
+  LIVE.resolved = true;
+  const A = { self: LIVE.mySelf, guess: LIVE.myGuess };       // host
+  const B = { self: LIVE.got.self, guess: LIVE.got.guess };   // guest
+  const aHit = A.guess === B.self;
+  const bHit = B.guess === A.self;
+  if (aHit) LIVE.scoreA++; else LIVE.scoreA += 0;
+  if (bHit) LIVE.scoreB++;
+  LIVE.hist[LIVE.round] = aHit || bHit;
+  const payload = { t:'reveal', r: LIVE.round, a: A, b: B, aHit, bHit, a_score: LIVE.scoreA, b_score: LIVE.scoreB };
+  netSend(payload);
+  applyReveal(payload);
+}
+
+function applyReveal(m){
+  const iAmHost = LIVE.role === 'host';
+  LIVE.me = iAmHost ? m.a_score : m.b_score;
+  LIVE.them = iAmHost ? m.b_score : m.a_score;
+  LIVE.hist[m.r] = m.aHit || m.bHit;
+  const item = QS[m.r % QS.length];
+  const mine = iAmHost ? m.a : m.b;
+  const theirs = iAmHost ? m.b : m.a;
+  const iHit = iAmHost ? m.aHit : m.bHit;
+  const theyHit = iAmHost ? m.bHit : m.aHit;
+
+  $('card').classList.add('flip');
+  setTimeout(() => {
+    $('card').classList.add('hide');
+    const rev = $('revBox');
+    rev.classList.remove('hide');
+    rev.innerHTML = `
+      <div class="revcard">
+        <div class="revhead">${LIVE.myName || 'أنت'} جاوب عن نفسه</div>
+        <div class="revans">${item.o[mine.self]}</div>
+        <div class="revguess">${LIVE.otherName || 'هي'} خمّنت: ${item.o[mine.guess]}</div>
+        <span class="badge ${theyHit ? 'ok' : 'no'}">${theyHit ? 'عرفتها ✨' : 'مش المرة دي'}</span>
+      </div>
+      <div class="revcard" style="animation-delay:.12s">
+        <div class="revhead">${LIVE.otherName || 'هي'} جاوبت عن نفسها</div>
+        <div class="revans">${item.o[theirs.self]}</div>
+        <div class="revguess">${LIVE.myName || 'أنت'} خمّنت: ${item.o[theirs.guess]}</div>
+        <span class="badge ${iHit ? 'ok' : 'no'}">${iHit ? 'عرفتها ✨' : 'مش المرة دي'}</span>
+      </div>`;
+    $('hintline').textContent = iHit && theyHit ? 'الاتنين عرفوا 😄' : iHit ? 'أنت عرفتها ✨' : theyHit ? 'هي عرفتك ✨' : 'الاتنين غلطوا 😅';
+    iHit ? sfx.ok() : sfx.meh();
+    renderScores();
+    if (LIVE.role === 'host'){
+      setTimeout(() => {
+        if (LIVE.over || window.__hold) return;
+        netSend({ t:'round', r: LIVE.round + 1, a: LIVE.scoreA, b: LIVE.scoreB });
+        if (LIVE.round + 1 >= ROUNDS) endGame(); else startRound(LIVE.round + 1);
+      }, 4200);
+    }
+  }, 340);
+}
+
+function endGame(){
+  LIVE.over = true;
+  $('card').classList.remove('hide');
+  hideAll(); show('endScreen');
+  $('topbar').style.visibility = 'hidden';
+  sfx.end();
+  const total = LIVE.me + LIVE.them;
+  const pct = Math.round((total / (ROUNDS * 2)) * 100);
+  $('pct').textContent = ar(pct) + '٪';
+  let title, note;
+  const myN = LIVE.myName, otN = LIVE.otherName;
+  if (LIVE.me > LIVE.them) title = `الماتش لصالح ${myN} 🏆`;
+  else if (LIVE.them > LIVE.me) title = `الماتش لصالح ${otN} 🏆`;
+  else title = 'تعادل… الاتنين عارفين بعض زي بعض 😄';
+  note = `${myN} ${ar(LIVE.me)} من ${ar(ROUNDS)} · ${otN} ${ar(LIVE.them)} من ${ar(ROUNDS)}. `;
+  if (pct >= 90) note += 'توافقكم عالي أوي… ده مش بيتعمل 😄';
+  else if (pct >= 70) note += 'لسه في حاجات صغيرة هتكتشفوها ❤️';
+  else if (pct >= 50) note += 'نص ونص… وده الجزء الحلو، لسه في مفاجآت.';
+  else note += 'اللعبة دي كانت ليلة تعرّف جديدة 😄';
+  $('endTitle').textContent = title;
+  $('endNote').textContent = note;
+  renderScores();
+}
+
+/* ---------- buttons ---------- */
+$('createBtn').onclick = hostMatch;
+$('joinBtn').onclick = () => {
+  const name = cleanName($('joinName').value, 'أنا');
+  joinMatch(LIVE.code, name);
+  show('lobbyScreen');
+  $('lobbyTitle').textContent = 'بندخل الماتش…';
+  $('lobbyWait').textContent = 'بندخل الماتش…';
+};
+$('waInvite').onclick = () => {
+  const url = $('inviteBox').value || location.href;
+  const text = `${LIVE.myName || 'أنا'} عزمك على لعبة الاتنين ❤️ افتحي اللينك وهنلعب سوا دلوقتي:`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + url), '_blank');
+};
+$('copyInvite').onclick = async () => {
+  const b = $('inviteBox'); b.classList.remove('hide');
+  try { await navigator.clipboard.writeText(b.value); $('copyInvite').textContent = 'اتنسخ ✓'; }
+  catch(e){ b.focus(); b.select(); $('copyInvite').textContent = 'اختار وانسخ'; }
+};
+$('rematchBtn').onclick = () => {
+  netSend({ t:'rematch' });
+  if (LIVE.role === 'host'){ beginGame(); }
+};
+$('shareBtn').onclick = () => {
+  const url = location.origin + location.pathname;
+  window.open('https://wa.me/?text=' + encodeURIComponent('لعبة حلوة للاتنين ❤️ ' + url), '_blank');
+};
+$('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? '🔇' : '🔊'; };
+
+/* ---------- boot ---------- */
+const qs = new URLSearchParams(location.search);
+const code = qs.get('m');
+if (code){
+  LIVE.code = code; NET.topic = topicFor(code);
+  const hn = cleanName(qs.get('n') || '', '');
+  $('joinTitle').textContent = hn ? `${hn} عزمك على لعبة الاتنين ❤️` : 'في حد عزمك على لعبة الاتنين ❤️';
+  show('joinScreen');
+} else {
+  show('startScreen');
+}
+$('loader').style.display = 'none';
+</script>
+</body>
+</html>
